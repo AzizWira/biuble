@@ -16,7 +16,7 @@
 @csrf<input name="token" type="hidden" value="{{ Str::uuid() }}"><input name="expected_total" type="hidden" value="1">
 <h2>Isi saldo</h2>
 <label class="field">Nominal saldo<input name="amount" type="number" min="1" max="1000000000" value="10000" required></label>
-<label class="field">Metode<select name="method"><option value="manual">Transfer manual Â· gratis</option>@foreach($channels as $key=>$label)<option value="{{ $key }}">{{ $label }} via DOKU</option>@endforeach</select></label>
+<label class="field">Metode<select name="method"><option value="manual">Transfer manual · gratis</option>@foreach($channels as $key=>$label)<option value="{{ $key }}">{{ $label }} via DOKU</option>@endforeach</select></label>
 <div class="notice manual-only">{!! nl2br(e(\App\Services\Store::setting('transfer_instructions','Owner belum mengatur rekening tujuan. Hubungi admin sebelum transfer.'))) !!}</div>
 <label class="field manual-only">Bukti transfer manual<input name="proof" type="file" accept=".jpg,.jpeg,.png,.pdf"><small>Maksimal 4 MB.</small></label>
 <dl class="amounts"><div><dt>Biaya admin toko</dt><dd data-fee>Rp0</dd></div><div class="total"><dt>Total bayar</dt><dd data-total></dd></div></dl>
@@ -34,7 +34,7 @@
 <section class="panel"><h2>Riwayat top-up</h2>
 @forelse($topups as $topup)<article class="history-row transaction-row status-row tone-{{ \App\Support\StoreLabels::tone($topup->status) }}">
 <strong>{{ $topup->reference }}</strong><small class="history-date">{{ \App\Support\StoreLabels::date($topup->created_at) }}</small>
-<p>Saldo Rp{{ number_format($topup->amount,0,',','.') }} Â· biaya Rp{{ number_format($topup->fee,0,',','.') }} Â· total Rp{{ number_format($topup->total,0,',','.') }}</p>
+<p>Saldo Rp{{ number_format($topup->amount,0,',','.') }} · biaya Rp{{ number_format($topup->fee,0,',','.') }} · total Rp{{ number_format($topup->total,0,',','.') }}</p>
 <div class="transaction-actions"><span class="status-pill">{{ \App\Support\StoreLabels::status($topup->status) }}</span>
 @if($topup->method !== 'manual' && $topup->status === 'pending')<form action="{{ route('payment',$topup->reference) }}" method="post">@csrf<button class="button secondary">Bayar DOKU</button></form>@endif
 @if($topup->pending_doku_link)
@@ -44,13 +44,13 @@
 </article>@empty<p>Belum ada top-up.</p>@endforelse
 </section>
 <section class="panel"><h2>Pengajuan penarikan</h2>
-@forelse($withdrawals as $withdrawal)<article class="history-row status-row tone-{{ \App\Support\StoreLabels::tone($withdrawal->status) }}"><div class="transaction-heading"><strong>Penarikan #{{ $withdrawal->id }}</strong><span class="status-pill">{{ \App\Support\StoreLabels::status($withdrawal->status) }}</span></div><small class="history-date">{{ \App\Support\StoreLabels::date($withdrawal->created_at) }}</small><p>Dipotong dari saldo Rp{{ number_format($withdrawal->amount,0,',','.') }} Â· biaya Rp{{ number_format($withdrawal->fee,0,',','.') }} Â· diterima Rp{{ number_format($withdrawal->net,0,',','.') }}</p></article>@empty<p>Belum ada pengajuan.</p>@endforelse
+@forelse($withdrawals as $withdrawal)<article class="history-row status-row tone-{{ \App\Support\StoreLabels::tone($withdrawal->status) }}"><div class="transaction-heading"><strong>Penarikan #{{ $withdrawal->id }}</strong><span class="status-pill">{{ \App\Support\StoreLabels::status($withdrawal->status) }}</span></div><small class="history-date">{{ \App\Support\StoreLabels::date($withdrawal->created_at) }}</small><p>Dipotong dari saldo Rp{{ number_format($withdrawal->amount,0,',','.') }} · biaya Rp{{ number_format($withdrawal->fee,0,',','.') }} · diterima Rp{{ number_format($withdrawal->net,0,',','.') }}</p></article>@empty<p>Belum ada pengajuan.</p>@endforelse
 </section>
-<section class="panel"><h2>Mutasi saldo</h2><p class="ledger-intro">Dana masuk bertanda +, dana keluar bertanda âˆ’. Sumber saldo menunjukkan dana mana yang digunakan.</p>
+<section class="panel"><h2>Mutasi saldo</h2><p class="ledger-intro">Dana masuk bertanda +, dana keluar bertanda −. Sumber saldo menunjukkan dana mana yang digunakan.</p>
 @forelse($entries as $entry)
 @php($entryOrder = $ledgerOrders->get(\App\Support\StoreLabels::entryOrderId($entry)))
 <article class="ledger-entry status-row tone-{{ $entry->amount < 0 ? 'peach' : 'mint' }}">
-<div class="ledger-heading"><strong>{{ \App\Support\StoreLabels::entryTitle($entry) }}</strong><span class="ledger-amount {{ $entry->amount < 0 ? 'is-debit' : 'is-credit' }}">{{ $entry->amount < 0 ? 'âˆ’' : '+' }}Rp{{ number_format(abs($entry->amount),0,',','.') }}</span></div>
+<div class="ledger-heading"><strong>{{ \App\Support\StoreLabels::entryTitle($entry) }}</strong><span class="ledger-amount {{ $entry->amount < 0 ? 'is-debit' : 'is-credit' }}">{{ $entry->amount < 0 ? '−' : '+' }}Rp{{ number_format(abs($entry->amount),0,',','.') }}</span></div>
 <small>{{ \App\Support\StoreLabels::date($entry->created_at) }}</small>
 <p>{{ $entryOrder ? 'Diambil dari saldo' : 'Sumber saldo' }}: {{ \App\Support\StoreLabels::source($entry->source) }}</p>
 @if($entryOrder)<p class="ledger-products">{{ $entryOrder->items->pluck('name')->unique()->implode(', ') }}</p><a href="{{ route('orders.show',$entryOrder->id) }}">Lihat pesanan {{ $entryOrder->reference }}</a>

@@ -35,6 +35,31 @@ for (const form of document.querySelectorAll('.fee-form')) {
     form.addEventListener('change', updateFee);
     updateFee();
 }
+const paymentLogoFiles = {
+    "QRIS": "qris.webp",
+    "VIRTUAL_ACCOUNT_BCA": "virtual_account_bca.svg",
+    "VIRTUAL_ACCOUNT_BANK_MANDIRI": "virtual_account_bank_mandiri.svg",
+    "VIRTUAL_ACCOUNT_BNI": "virtual_account_bni.svg",
+    "EMONEY_DANA": "emoney_dana.webp",
+    "VIRTUAL_ACCOUNT_BRI": "virtual_account_bri.svg",
+    "VIRTUAL_ACCOUNT_BANK_PERMATA": "virtual_account_bank_permata.svg",
+    "VIRTUAL_ACCOUNT_BANK_CIMB": "virtual_account_bank_cimb.svg",
+    "VIRTUAL_ACCOUNT_BANK_DANAMON": "virtual_account_bank_danamon.svg",
+    "VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI": "virtual_account_bank_syariah_mandiri.svg",
+    "VIRTUAL_ACCOUNT_DOKU": "virtual_account_doku.svg",
+    "VIRTUAL_ACCOUNT_MAYBANK": "virtual_account_maybank.svg",
+    "VIRTUAL_ACCOUNT_BTN": "virtual_account_btn.svg",
+    "EMONEY_SHOPEEPAY": "emoney_shopeepay.svg",
+    "EMONEY_OVO": "emoney_ovo.svg",
+    "EMONEY_LINKAJA": "emoney_linkaja.svg",
+    "EMONEY_DOKU": "emoney_doku.webp",
+    "ONLINE_TO_OFFLINE_ALFA": "online_to_offline_alfa.webp",
+    "CREDIT_CARD": "credit_card.svg",
+    "ONLINE_TO_OFFLINE_INDOMARET": "online_to_offline_indomaret.avif",
+    "VIRTUAL_ACCOUNT_BNC": "virtual_account_bnc.webp"
+};
+const paymentAssetBase = new URL('payments/', document.currentScript.src);
+const biublePaymentLogo = new URL('design/assets/biuble-logo-transparent.png', document.currentScript.src);
 for (const select of document.querySelectorAll('.fee-form select[name=method]')) {
     const form = select.closest('form');
     const originalLabel = select.closest('label');
@@ -46,18 +71,21 @@ for (const select of document.querySelectorAll('.fee-form select[name=method]'))
     const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'payment-picker-trigger';
     trigger.setAttribute('aria-expanded','false'); trigger.setAttribute('aria-haspopup','listbox');
     const menu = document.createElement('div'); menu.className = 'payment-picker-menu'; menu.hidden = true;
-    const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Cari bank, dompet digital, atau geraiâ€¦'; search.setAttribute('aria-label','Cari metode pembayaran');
+    const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Cari bank, dompet digital, atau gerai…'; search.setAttribute('aria-label','Cari metode pembayaran');
     const list = document.createElement('div'); list.setAttribute('role','listbox'); list.setAttribute('aria-label','Metode pembayaran');
     list.id = `payment-options-${document.querySelectorAll('.payment-picker').length}`; trigger.setAttribute('aria-controls',list.id);
     const empty = document.createElement('p'); empty.textContent = 'Metode tidak ditemukan.'; empty.hidden = true;
     const entries = [...select.options].map(option => {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'payment-picker-option'; button.setAttribute('role','option');
         const icon = document.createElement('span'); icon.className = 'payment-method-icon'; icon.setAttribute('aria-hidden','true');
-        icon.textContent = option.value === 'QRIS' ? 'â–¦' : option.value.startsWith('VIRTUAL_') ? 'â–¥' : option.value.startsWith('ONLINE_') ? 'â–¤' : 'â—ˆ';
+        const image = document.createElement('img'); image.alt = ''; image.decoding = 'async';
+        image.src = option.value === 'wallet' ? biublePaymentLogo.href : new URL(paymentLogoFiles[option.value] || 'manual.svg', paymentAssetBase).href;
+        image.addEventListener('error', () => { image.hidden = true; icon.textContent = option.value === 'wallet' ? 'Biuble' : 'Bayar'; }, {once:true});
+        icon.append(image);
         const copy = document.createElement('span'); const name = document.createElement('strong'); name.textContent = option.textContent.replace(' via DOKU','');
         const detail = document.createElement('small'); copy.append(name,detail); button.append(icon,copy); list.append(button);
         button.addEventListener('click', () => { select.value = option.value; select.dispatchEvent(new Event('change',{bubbles:true})); close(); trigger.focus(); });
-        return {option,button,detail,name};
+        return {option,button,detail,name,icon};
     });
     function close() { menu.hidden = true; trigger.setAttribute('aria-expanded','false'); }
     function refresh() {
@@ -66,14 +94,14 @@ for (const select of document.querySelectorAll('.fee-form select[name=method]'))
         for (const item of entries) {
             const rule = rules[item.option.value];
             const fee = fees ? Number(fees[item.option.value] || 0) : rule?.enabled ? (rule.topup_type === 'percent' ? Math.round(base * Math.round(Number(rule.topup_value)*100)/10000) : Math.round(Number(rule.topup_value))) : 0;
-            item.detail.textContent = fee ? `Biaya admin ${rupiah(fee)} Â· Total ${rupiah(base+fee)}` : 'Tanpa biaya admin';
+            item.detail.textContent = fee ? `Biaya admin ${rupiah(fee)} · Total ${rupiah(base+fee)}` : 'Tanpa biaya admin';
             item.button.setAttribute('aria-selected',String(item.option.selected));
             item.button.disabled = item.option.disabled;
             item.button.hidden = !item.name.textContent.toLowerCase().includes(search.value.toLowerCase());
         }
         const selected = entries.find(item=>item.option.selected);
-        trigger.replaceChildren(); if (selected) { trigger.setAttribute('aria-label',`Metode pembayaran: ${selected.name.textContent}. ${selected.detail.textContent}`); const text = document.createElement('span'); const title = document.createElement('strong'); title.textContent=selected.name.textContent; const sub=document.createElement('small'); sub.textContent=selected.detail.textContent; text.append(title,sub); trigger.append(text); }
-        const arrow=document.createElement('span'); arrow.textContent='âŒ„'; arrow.setAttribute('aria-hidden','true'); trigger.append(arrow);
+        trigger.replaceChildren(); if (selected) { trigger.append(selected.icon.cloneNode(true)); trigger.setAttribute('aria-label',`Metode pembayaran: ${selected.name.textContent}. ${selected.detail.textContent}`); const text = document.createElement('span'); const title = document.createElement('strong'); title.textContent=selected.name.textContent; const sub=document.createElement('small'); sub.textContent=selected.detail.textContent; text.append(title,sub); trigger.append(text); }
+        const arrow=document.createElement('span'); arrow.textContent='⌄'; arrow.setAttribute('aria-hidden','true'); trigger.append(arrow);
         empty.hidden = entries.some(item=>!item.button.hidden);
     }
     trigger.addEventListener('click',()=>{menu.hidden=!menu.hidden; trigger.setAttribute('aria-expanded',String(!menu.hidden)); if(!menu.hidden){ search.value='';refresh();search.focus(); }});
@@ -189,7 +217,7 @@ if (stockAccessDialog) {
             content.textContent = '';
             content.hidden = true;
             status.hidden = false;
-            status.textContent = 'Memuat detail aksesÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦';
+            status.textContent = 'Memuat detail akses…';
             stockAccessDialog.showModal();
             try {
                 const response = await fetch(button.dataset.stockAccess, {
@@ -500,7 +528,7 @@ if (countdowns.length) {
                 });
                 const dayLabel = timer.querySelector('[data-countdown-days]');
                 dayLabel.hidden = !days;
-                dayLabel.textContent = `Ãƒâ€šÃ‚Â· ${days} hari`;
+                dayLabel.textContent = `· ${days} hari`;
             } else if (clock) clock.textContent = `${days ? days + ' hari ' : ''}${h}:${m}:${s}`;
             else timer.textContent = `Sisa waktu ${h}:${m}:${s}`;
             timer.setAttribute('aria-label', `Sisa waktu ${timer.hasAttribute('data-payment-countdown') ? 'pembayaran' : 'promo'} ${days} hari ${Number(h)} jam ${Number(m)} menit ${Number(s)} detik`);

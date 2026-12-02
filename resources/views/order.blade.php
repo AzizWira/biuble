@@ -43,11 +43,11 @@
 </section>
 @foreach($order->items as $item)
 <article class="panel" id="item-{{ $item->id }}"><h2>{{ $item->name }}</h2><p class="status-pill tone-{{ \App\Support\StoreLabels::tone($item->status) }}">{{ \App\Support\StoreLabels::status($item->status) }}</p>
-<p>Rp{{ number_format($item->amount,0,',','.') }} @if($item->designer) Â· Designer @endif</p>
+<p>Rp{{ number_format($item->amount,0,',','.') }} @if($item->designer) · Designer @endif</p>
 @if($item->email)<p>Email undangan {{ $item->email }}</p>@endif
 @if($item->status === 'delivered')
 @if(!$invoice)<pre class="access">{{ $item->access }}</pre>@endif
-<p>Mulai {{ \App\Support\StoreLabels::date($item->delivered_at) }} @if($item->ends_at) Â· Berakhir {{ \App\Support\StoreLabels::date($item->ends_at) }}@endif</p>
+<p>Mulai {{ \App\Support\StoreLabels::date($item->delivered_at) }} @if($item->ends_at) · Berakhir {{ \App\Support\StoreLabels::date($item->ends_at) }}@endif</p>
 @endif
 @if(!$invoice && $buyerActions && $item->status === 'waiting' && $item->delivery === 'manual' && $order->paid_at && $order->paid_at->lte(now()->subMinutes(30)))
 <form action="{{ route('item.cancel',$item) }}" method="post" data-confirm="Batalkan item ini?">@csrf<button class="button secondary">Batalkan item ini</button></form>

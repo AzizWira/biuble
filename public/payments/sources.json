@@ -1,0 +1,89 @@
+{
+  "source": "https://www.doku.com/en-us/pricing",
+  "logos": {
+    "QRIS": {
+      "file": "qris.webp",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6768ffe4b3a0965dc1ecc385_QRIS-logo.webp"
+    },
+    "VIRTUAL_ACCOUNT_BCA": {
+      "file": "virtual_account_bca.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08fec80ea69f98ffc47_BCA.svg"
+    },
+    "VIRTUAL_ACCOUNT_BANK_MANDIRI": {
+      "file": "virtual_account_bank_mandiri.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08f68772b42adf098d6_Mandiri.svg"
+    },
+    "VIRTUAL_ACCOUNT_BNI": {
+      "file": "virtual_account_bni.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08f998accaa9cef91cb_Group%2077.svg"
+    },
+    "EMONEY_DANA": {
+      "file": "emoney_dana.webp",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6768ffe4b3a0965dc1ecc393_new-dana.webp"
+    },
+    "VIRTUAL_ACCOUNT_BRI": {
+      "file": "virtual_account_bri.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08f9a70db9eb895a0c9_BRI.svg"
+    },
+    "VIRTUAL_ACCOUNT_BANK_PERMATA": {
+      "file": "virtual_account_bank_permata.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/686238a89ce7caa52f29712f_Permata_Bank_(2024).svg"
+    },
+    "VIRTUAL_ACCOUNT_BANK_CIMB": {
+      "file": "virtual_account_bank_cimb.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/686237bca2e535d57ffd0025_CIMB_Niaga_logo.svg"
+    },
+    "VIRTUAL_ACCOUNT_BANK_DANAMON": {
+      "file": "virtual_account_bank_danamon.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08f37cd92b5b1c32cdb_Danamon.svg"
+    },
+    "VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI": {
+      "file": "virtual_account_bank_syariah_mandiri.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf08fc707148ee0dc74d4_Vector-1.svg"
+    },
+    "VIRTUAL_ACCOUNT_DOKU": {
+      "file": "virtual_account_doku.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6abddb22b73493c3ac2fb8f0_Final-Logo_DOKUbyAntom_Primary%20Horizontal%20Lockup.svg"
+    },
+    "VIRTUAL_ACCOUNT_MAYBANK": {
+      "file": "virtual_account_maybank.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/68629fa7d3e2e47991eba405_Layer_x0020_1.svg"
+    },
+    "VIRTUAL_ACCOUNT_BTN": {
+      "file": "virtual_account_btn.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/685cf095aa0160377b1f71a3_Vector.svg"
+    },
+    "EMONEY_SHOPEEPAY": {
+      "file": "emoney_shopeepay.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6862418f4fb6a03bfcc54fb1_shopepayy.svg"
+    },
+    "EMONEY_OVO": {
+      "file": "emoney_ovo.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/68623c58e1c01aef5100a121_ovo.svg"
+    },
+    "EMONEY_LINKAJA": {
+      "file": "emoney_linkaja.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/68623b263c1cb23c4bc00c71_LinkAja.svg"
+    },
+    "EMONEY_DOKU": {
+      "file": "emoney_doku.webp",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/676269d1a057962d5ca9296b_doku-wallet.webp"
+    },
+    "ONLINE_TO_OFFLINE_ALFA": {
+      "file": "online_to_offline_alfa.webp",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/676269d10457c811d860a488_alfamart.webp"
+    },
+    "CREDIT_CARD": {
+      "file": "credit_card.svg",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/686231d2575eb6d6404b672d_Mastercard-logo.svg"
+    },
+    "ONLINE_TO_OFFLINE_INDOMARET": {
+      "file": "online_to_offline_indomaret.avif",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6768ffe4b3a0965dc1ecc370_indomaret.avif"
+    },
+    "VIRTUAL_ACCOUNT_BNC": {
+      "file": "virtual_account_bnc.webp",
+      "url": "https://cdn.prod.website-files.com/674ab654de930b217c6389c1/6863891961c64368e47264a4_Bank_Neo_Commerce.webp"
+    }
+  }
+}

@@ -192,13 +192,13 @@ class StoreFlowsTest extends TestCase
         \Illuminate\Support\Facades\Http::assertSentCount(1);
     }
 
-    public function test_qris_fee_is_zero_even_if_owner_config_contains_qris(): void
+    public function test_shop_admin_fee_applies_to_qris_and_other_configured_methods(): void
     {
         DB::table('store_settings')->insert([
             ['key'=>'fee_channels','value'=>'["QRIS","EMONEY_DANA"]'],
             ['key'=>'topup_fee_type','value'=>'percent'], ['key'=>'topup_fee_value','value'=>'2'],
         ]);
-        $this->assertSame(0, Store::fee(100000, 'topup', 'QRIS'));
+        $this->assertSame(2000, Store::fee(100000, 'topup', 'QRIS'));
         $this->assertSame(2000, Store::fee(100000, 'topup', 'EMONEY_DANA'));
     }
 

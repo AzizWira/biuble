@@ -63,7 +63,7 @@ Artisan::command('biuble:reconcile', function () {
         return;
     }
     \App\Models\Payment::whereIn('status', ['pending', 'superseded', 'cancelled'])->whereNotNull('url')->where('created_at', '>=', now()->subDays(14))
-        ->where('updated_at', '<', now()->subMinutes(2))->orderBy('updated_at')->limit(30)->get()
+        ->where('updated_at', '<', now()->subSeconds(20))->orderBy('updated_at')->limit(30)->get()
         ->each(function ($payment) use ($doku) {
             try {
                 $doku->reconcile($payment);
@@ -75,5 +75,5 @@ Artisan::command('biuble:reconcile', function () {
         });
 })->purpose('Rekonsiliasi transaksi DOKU yang belum menerima notifikasi.');
 
-Schedule::command('biuble:reconcile')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('biuble:reconcile')->everyMinute()->withoutOverlapping();
 

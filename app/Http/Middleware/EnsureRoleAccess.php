@@ -34,7 +34,7 @@ class EnsureRoleAccess
             in_array($route, self::STAFF, true) => ['owner', 'admin'],
             in_array($route, self::RESELLER, true) => ['reseller'],
             $route === 'staff.account-removal-request' => ['admin'],
-            default => $request->isMethodSafe() || in_array($route, ['logout', 'support.reply', 'information.read'], true)
+            default => $request->isMethodSafe() || in_array($route, ['logout', 'support.reply', 'information.read', 'payments.sync'], true)
                 ? ['owner', 'admin', 'reseller'] : [],
         };
         abort_unless(in_array($request->user()->role, $roles, true), 403, 'Tindakan ini tidak tersedia untuk role akunmu.');

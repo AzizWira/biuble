@@ -289,6 +289,7 @@ class ShopController extends Controller
         $payment = Payment::where('reference', $reference)->firstOrFail();
         $target = $payment->kind === 'order' ? Order::findOrFail($payment->target_id) : Topup::findOrFail($payment->target_id);
         abort_unless($target->user_id === $request->user()->id, 403);
+        app(\App\Services\PaymentSync::class)->forUser($request->user());
         return $payment->kind === 'order'
             ? redirect()->route('orders.show', $target->id)
             : redirect()->route('wallet')->with('status', 'Status saldo menunggu konfirmasi resmi DOKU.');

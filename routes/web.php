@@ -29,10 +29,14 @@ Route::post('/doku/notification', function (Request $request, Doku $doku) {
 })->name('doku.notification');
 
 Route::middleware(['auth', 'account-write', 'role-access', 'throttle:store-web'])->group(function () {
+    Route::post('/status-pembayaran', function (Request $request) {
+        app(\App\Services\PaymentSync::class)->forUser($request->user());
+        return response()->json(['ok' => true])->header('Cache-Control', 'no-store');
+    })->middleware('throttle:12,1')->name('payments.sync');
     Route::get('/status-akun', fn (Request $request) => response()->json([
         'version' => \App\Services\Store::updates($request->user()->id),
         'badges' => \App\Services\NavigationBadges::for($request->user()),
-    ]))->name('updates');
+    ])->header('Cache-Control', 'no-store'))->name('updates');
     Route::post('/keluar', [EmailLoginController::class, 'logout'])->name('logout');
     Route::get('/keamanan', [\App\Http\Controllers\SecurityController::class, 'show'])->name('security');
     Route::post('/keamanan/kirim', [\App\Http\Controllers\SecurityController::class, 'send'])->block()->middleware('throttle:security-send')->name('security.send');

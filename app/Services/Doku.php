@@ -22,7 +22,8 @@ class Doku
         if (! $this->available()) {
             return [];
         }
-        $channels = config('doku.channels');
+        $settings = PaymentSettings::all();
+        $channels = array_filter(config('doku.channels'), fn ($key) => $settings[$key]['enabled'], ARRAY_FILTER_USE_KEY);
         if (! config('doku.production')) {
             unset($channels['QRIS']);
         }
@@ -61,11 +62,13 @@ class Doku
         if ($payment->url) {
             return $payment->url;
         }
+        Store::check(array_key_exists($method, $this->channels()), 'Metode pembayaran ini dinonaktifkan owner. Pilih metode lain.');
         Store::check($target->status === 'pending', 'Transaksi ini sudah diproses.');
         $body = json_encode([
             'order' => ['amount' => $payment->amount, 'invoice_number' => $payment->reference,
-                'callback_url' => route('payment.return', $payment->reference), 'currency' => 'IDR'],
+                'callback_url' => route('payment.return', $payment->reference), 'currency' => 'IDR', 'disable_retry_payment' => true],
             'payment' => ['payment_due_date' => $target instanceof Order ? max(1, (int) ceil(now()->diffInSeconds($target->expires_at) / 60)) : 60, 'payment_method_types' => [$method]],
+            'additional_info' => ['override_notification_url' => route('doku.notification'), 'doku_wallet_notify_url' => route('doku.notification')],
         ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $timestamp = now()->utc()->format('Y-m-d\TH:i:s\Z');
         $path = '/checkout/v1/payment';

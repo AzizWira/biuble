@@ -74,18 +74,7 @@ class Store
 
     public static function fee(int $amount, string $flow, string $method): int
     {
-        if (in_array($method, ['wallet', 'manual', 'QRIS', 'CREDIT_CARD'], true)) {
-            return 0;
-        }
-        $allowed = json_decode(self::setting('fee_channels', '[]'), true);
-        if (! in_array($method, $allowed, true)) {
-            return 0;
-        }
-
-        $value = (int) self::setting($flow.'_fee_value', '0');
-
-        return self::setting($flow.'_fee_type', 'fixed') === 'percent'
-            ? intdiv($amount * $value + 50, 100) : $value;
+        return PaymentSettings::fee($amount, $flow, $method);
     }
 
     public static function check(bool $valid, string $message): void
@@ -111,7 +100,15 @@ class Store
 
     public static function updates(int $user): string
     {
+        $staff = in_array(DB::table('users')->where('id', $user)->value('role'), ['owner', 'admin'], true);
+        $staffUpdates = [];
+        if ($staff) {
+            foreach (['orders', 'order_items', 'topups', 'withdrawals'] as $table) {
+                $staffUpdates[$table] = DB::table($table)->selectRaw('status, COUNT(*) as total, MAX(updated_at) as last_change')->groupBy('status')->orderBy('status')->get();
+            }
+        }
         return hash('sha256', json_encode([
+            $staffUpdates,
             DB::table('users')->where('id',$user)->first(['account_status','account_status_reason']),
             DB::table('orders')->where('user_id', $user)->orderByDesc('id')->limit(30)->get(['id', 'status']),
             DB::table('order_items')->whereIn('order_id', DB::table('orders')->where('user_id', $user)->select('id'))

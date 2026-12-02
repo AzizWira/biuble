@@ -505,6 +505,31 @@ details[open] > summary { margin-bottom:16px; }
  .staff-workspace .status-row > form + form { margin-top:18px; padding-top:16px; }
 }
 
+.payment-channel-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.payment-channel-card { min-width:0; padding:18px; border:1px solid #b6cfd5; border-radius:20px; background:#f0f9f7; }
+.payment-channel-card:nth-child(3n+2) { background:#fff6df; }
+.payment-channel-card:nth-child(3n) { background:#f4edf9; }
+.payment-channel-card legend { font-weight:700; padding:0 6px; }
+.channel-enable { display:flex; align-items:center; gap:10px; margin-bottom:14px; font-weight:650; }
+.channel-fee-row { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:10px; margin-bottom:12px; }
+.payment-channel-card small { font-size:12px; }
+.payment-picker { position:relative; width:100%; font-weight:400; }
+.payment-picker-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:64px; text-align:left; padding:12px 16px; border:1px solid #b6cfd5; border-radius:15px; background:white; color:var(--ink,#223653); cursor:pointer; }
+.payment-picker-trigger strong,.payment-picker-trigger small { display:block; }
+.payment-picker-trigger small { font-size:12px; color:#52717b; margin-top:4px; }
+.payment-picker-menu { position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:60; padding:12px; background:#fffdf8; border:1px solid #b6cfd5; border-radius:18px; box-shadow:0 12px 32px #22365324; }
+.payment-picker-menu input { width:100%; padding:10px 12px; border-radius:12px; font-size:14px; }
+.payment-picker-menu [role=listbox] { max-height:290px; overflow-y:auto; overscroll-behavior:contain; margin-top:8px; }
+.payment-picker-option { width:100%; display:flex; gap:12px; align-items:center; border:0; border-radius:12px; padding:12px; text-align:left; background:transparent; color:#223653; cursor:pointer; }
+.payment-picker-option:hover,.payment-picker-option:focus-visible { background:#eef8f7; }
+.payment-picker-option[aria-selected=true] { background:#def1ec; box-shadow:inset 3px 0 #368778; }
+.payment-picker-option strong,.payment-picker-option small { display:block; }
+.payment-picker-option small { font-size:12px; color:#53707a; margin-top:4px; }
+.payment-method-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:#f3e8f9; flex-shrink:0; font-size:23px; }
+.payment-deadline { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; border-radius:18px; border:1px solid #dbcad8; background:#fff4f7; }
+.payment-deadline p { margin:5px 0 0; font-size:13px; }
+.payment-timer { display:grid; gap:5px; text-align:center; flex-shrink:0; }
+@media(max-width:700px) { .payment-channel-grid { grid-template-columns:1fr; } .payment-deadline { align-items:flex-start; flex-direction:column; } .payment-picker-menu [role=listbox] { max-height:240px; } }
 /* Compact promotions with a raised, readable countdown. */
 .promo-section { margin-bottom:26px; }
 .promo-section > .section-title { gap:10px; align-items:baseline; }

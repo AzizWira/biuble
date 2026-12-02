@@ -1,4 +1,12 @@
 const rupiah = amount => new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR', maximumFractionDigits:0}).format(amount);
+try {
+    const state = JSON.parse(sessionStorage.getItem('biuble-live-state') || 'null');
+    sessionStorage.removeItem('biuble-live-state');
+    if (state?.url === location.href) {
+        document.querySelectorAll('details').forEach((d,i) => { if (state.open[i] !== undefined) d.open = state.open[i]; });
+        requestAnimationFrame(() => window.scrollTo(0, state.scroll));
+    }
+} catch { /* Navigation remains usable without session storage. */ }
 const whatsappOpen = document.querySelector('[data-whatsapp-open]');
 if (whatsappOpen) {
     const dialog = document.getElementById(whatsappOpen.getAttribute('aria-controls'));
@@ -12,8 +20,9 @@ for (const form of document.querySelectorAll('.fee-form')) {
         let fee = 0;
         if (form.dataset.fees) {
             fee = Number(JSON.parse(form.dataset.fees)[method] || 0);
-        } else if (!['manual','QRIS','CREDIT_CARD'].includes(method) && JSON.parse(form.dataset.channels || '[]').includes(method)) {
-            fee = form.dataset.type === 'percent' ? Math.round(base * Number(form.dataset.value) / 100) : Number(form.dataset.value);
+        } else if (form.dataset.channelFees) {
+            const row = JSON.parse(form.dataset.channelFees)[method];
+            if (row?.enabled) fee = row.topup_type === 'percent' ? Math.round(base * Math.round(Number(row.topup_value) * 100) / 10000) : Math.round(Number(row.topup_value));
         }
         form.querySelector('[data-fee]').textContent = rupiah(fee);
         form.querySelector('[data-total]').textContent = rupiah(base + fee);
@@ -26,6 +35,62 @@ for (const form of document.querySelectorAll('.fee-form')) {
     form.addEventListener('change', updateFee);
     updateFee();
 }
+for (const select of document.querySelectorAll('.fee-form select[name=method]')) {
+    const form = select.closest('form');
+    const originalLabel = select.closest('label');
+    if (originalLabel) {
+        const field = document.createElement('div'); field.className = originalLabel.className;
+        originalLabel.replaceWith(field); field.append(...originalLabel.childNodes);
+    }
+    const picker = document.createElement('div'); picker.className = 'payment-picker';
+    const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'payment-picker-trigger';
+    trigger.setAttribute('aria-expanded','false'); trigger.setAttribute('aria-haspopup','listbox');
+    const menu = document.createElement('div'); menu.className = 'payment-picker-menu'; menu.hidden = true;
+    const search = document.createElement('input'); search.type = 'search'; search.placeholder = 'Cari bank, dompet digital, atau geraiâ€¦'; search.setAttribute('aria-label','Cari metode pembayaran');
+    const list = document.createElement('div'); list.setAttribute('role','listbox'); list.setAttribute('aria-label','Metode pembayaran');
+    list.id = `payment-options-${document.querySelectorAll('.payment-picker').length}`; trigger.setAttribute('aria-controls',list.id);
+    const empty = document.createElement('p'); empty.textContent = 'Metode tidak ditemukan.'; empty.hidden = true;
+    const entries = [...select.options].map(option => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'payment-picker-option'; button.setAttribute('role','option');
+        const icon = document.createElement('span'); icon.className = 'payment-method-icon'; icon.setAttribute('aria-hidden','true');
+        icon.textContent = option.value === 'QRIS' ? 'â–¦' : option.value.startsWith('VIRTUAL_') ? 'â–¥' : option.value.startsWith('ONLINE_') ? 'â–¤' : 'â—ˆ';
+        const copy = document.createElement('span'); const name = document.createElement('strong'); name.textContent = option.textContent.replace(' via DOKU','');
+        const detail = document.createElement('small'); copy.append(name,detail); button.append(icon,copy); list.append(button);
+        button.addEventListener('click', () => { select.value = option.value; select.dispatchEvent(new Event('change',{bubbles:true})); close(); trigger.focus(); });
+        return {option,button,detail,name};
+    });
+    function close() { menu.hidden = true; trigger.setAttribute('aria-expanded','false'); }
+    function refresh() {
+        const base = Number(form.querySelector('[name=amount]')?.value || form.dataset.base || 0);
+        const fees = JSON.parse(form.dataset.fees || 'null'); const rules = JSON.parse(form.dataset.channelFees || '{}');
+        for (const item of entries) {
+            const rule = rules[item.option.value];
+            const fee = fees ? Number(fees[item.option.value] || 0) : rule?.enabled ? (rule.topup_type === 'percent' ? Math.round(base * Math.round(Number(rule.topup_value)*100)/10000) : Math.round(Number(rule.topup_value))) : 0;
+            item.detail.textContent = fee ? `Biaya admin ${rupiah(fee)} Â· Total ${rupiah(base+fee)}` : 'Tanpa biaya admin';
+            item.button.setAttribute('aria-selected',String(item.option.selected));
+            item.button.disabled = item.option.disabled;
+            item.button.hidden = !item.name.textContent.toLowerCase().includes(search.value.toLowerCase());
+        }
+        const selected = entries.find(item=>item.option.selected);
+        trigger.replaceChildren(); if (selected) { trigger.setAttribute('aria-label',`Metode pembayaran: ${selected.name.textContent}. ${selected.detail.textContent}`); const text = document.createElement('span'); const title = document.createElement('strong'); title.textContent=selected.name.textContent; const sub=document.createElement('small'); sub.textContent=selected.detail.textContent; text.append(title,sub); trigger.append(text); }
+        const arrow=document.createElement('span'); arrow.textContent='âŒ„'; arrow.setAttribute('aria-hidden','true'); trigger.append(arrow);
+        empty.hidden = entries.some(item=>!item.button.hidden);
+    }
+    trigger.addEventListener('click',()=>{menu.hidden=!menu.hidden; trigger.setAttribute('aria-expanded',String(!menu.hidden)); if(!menu.hidden){ search.value='';refresh();search.focus(); }});
+    picker.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){close();trigger.focus();}
+        if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&!menu.hidden){
+            event.preventDefault();const options=entries.filter(e=>!e.button.hidden&&!e.button.disabled).map(e=>e.button);const index=options.indexOf(document.activeElement);
+            options[event.key==='Home'?0:event.key==='End'?options.length-1:event.key==='ArrowDown'?(index+1)%options.length:(index<=0?options.length:index)-1]?.focus();
+        }
+    });
+    search.addEventListener('input',refresh); form.addEventListener('input',refresh); form.addEventListener('change',refresh);
+    document.addEventListener('click',event=>{if(!event.composedPath().includes(picker))close();});
+    menu.append(search,list,empty);picker.append(trigger,menu);select.after(picker);select.hidden=true;refresh();
+}
+document.querySelector('[data-channel-search]')?.addEventListener('input',event=>{
+    document.querySelectorAll('[data-channel-name]').forEach(card=>{card.hidden=!card.dataset.channelName.toLowerCase().includes(event.target.value.toLowerCase());});
+});
 for (const form of document.querySelectorAll('.withdraw-form')) {
     function updateWithdrawal() {
         const amount = ['topup','cancellation','refund'].reduce((sum,key) => sum + Number(form.elements[key].value || 0), 0);
@@ -124,7 +189,7 @@ if (stockAccessDialog) {
             content.textContent = '';
             content.hidden = true;
             status.hidden = false;
-            status.textContent = 'Memuat detail akses…';
+            status.textContent = 'Memuat detail aksesÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦';
             stockAccessDialog.showModal();
             try {
                 const response = await fetch(button.dataset.stockAccess, {
@@ -151,10 +216,16 @@ if (stockAccessDialog) {
 const updateSurface = document.querySelector('[data-updates-url]');
 if (updateSurface) {
     let editing = false;
+    let checkingUpdates = false;
     updateSurface.addEventListener('input', () => { editing = true; });
+    updateSurface.addEventListener('change', () => { editing = true; });
     async function checkUpdates() {
-        if (document.hidden) return;
+        if (document.hidden || checkingUpdates) return;
+        checkingUpdates = true;
         try {
+            if (!document.body.dataset.accountReadonly && updateSurface.dataset.paymentSync) {
+                await fetch(updateSurface.dataset.paymentSync, {method:'POST', headers:{Accept:'application/json', 'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content}, cache:'no-store'});
+            }
             const response = await fetch(updateSurface.dataset.updatesUrl, { headers: {Accept:'application/json'} });
             if (!response.ok) return;
             const data = await response.json();
@@ -163,14 +234,17 @@ if (updateSurface) {
                 if (editing) {
                     document.querySelector('#updates-notice').hidden = false;
                 } else {
+                    sessionStorage.setItem('biuble-live-state', JSON.stringify({url:location.href, scroll:window.scrollY, open:[...document.querySelectorAll('details')].map(d=>d.open)}));
                     window.location.reload();
                 }
             }
         } catch {
             // The persisted transaction remains available after connectivity returns.
-        }
+        } finally { checkingUpdates = false; }
     }
-    setInterval(checkUpdates, 10000);
+    setInterval(checkUpdates, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdates(); });
+    checkUpdates();
 }
 
 for (const button of document.querySelectorAll('[data-quantity-step]')) {
@@ -400,7 +474,7 @@ if (countdowns.length) {
         for (const timer of countdowns) {
             const seconds = Math.max(0, Math.floor((Date.parse(timer.dataset.countdown) - Date.now()) / 1000));
             if (!seconds) {
-                timer.textContent = 'Promo berakhir';
+                timer.textContent = timer.hasAttribute('data-payment-countdown') ? 'Batas pembayaran berakhir' : 'Promo berakhir';
                 timer.closest('[data-promo-expires]')?.setAttribute('hidden', '');
                 continue;
             }
@@ -426,10 +500,10 @@ if (countdowns.length) {
                 });
                 const dayLabel = timer.querySelector('[data-countdown-days]');
                 dayLabel.hidden = !days;
-                dayLabel.textContent = `· ${days} hari`;
+                dayLabel.textContent = `Ãƒâ€šÃ‚Â· ${days} hari`;
             } else if (clock) clock.textContent = `${days ? days + ' hari ' : ''}${h}:${m}:${s}`;
             else timer.textContent = `Sisa waktu ${h}:${m}:${s}`;
-            timer.setAttribute('aria-label', `Sisa waktu promo ${days} hari ${Number(h)} jam ${Number(m)} menit ${Number(s)} detik`);
+            timer.setAttribute('aria-label', `Sisa waktu ${timer.hasAttribute('data-payment-countdown') ? 'pembayaran' : 'promo'} ${days} hari ${Number(h)} jam ${Number(m)} menit ${Number(s)} detik`);
         }
         document.querySelectorAll('.promo-section').forEach(section => {
             section.hidden = !section.querySelector('[data-promo-expires]:not([hidden])');

@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title') · Biuble</title>
+    <title>@yield('title') Â· Biuble</title>
     <link rel="icon" href="{{ asset('design/assets/ikon-tab.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('design/biuble.css') }}">
     <link rel="stylesheet" href="{{ asset('design/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('store.css').'?v='.filemtime(public_path('store.css')) }}">
 </head>
 <body class="@yield('body')" @if(auth()->check() && auth()->user()->isReadOnly()) data-account-readonly="true" @endif>
-<main class="store" data-badges-url="{{ auth()->check() ? route('updates') : '' }}" @if(auth()->check() && request()->routeIs('wallet', 'orders.show')) data-updates-url="{{ route('updates') }}" data-updates-version="{{ \App\Services\Store::updates(auth()->id()) }}" @endif>
+<main class="store" data-badges-url="{{ auth()->check() ? route('updates') : '' }}" @if(auth()->check() && request()->routeIs('wallet', 'orders', 'orders.show', 'staff')) data-updates-url="{{ route('updates') }}" data-updates-version="{{ \App\Services\Store::updates(auth()->id()) }}" data-payment-sync="{{ route('payments.sync') }}" @endif>
     <p class="notice" id="updates-notice" role="status" hidden>Ada perubahan status. <a href="{{ url()->full() }}">Muat ulang untuk melihatnya.</a></p>
     @if (!request()->routeIs('login', 'otp.*'))
     <header class="top">
@@ -46,7 +46,7 @@
     </nav>
     @endif
     @if(auth()->check() && auth()->user()->isReadOnly())
-    <aside class="notice readonly-notice" role="status"><strong>Status akun: {{ \App\Support\StoreLabels::accountStatus(auth()->user()->account_status) }} · Hanya lihat</strong><p>Kamu tetap bisa melihat data yang tersedia untuk akunmu. Perubahan data dan transaksi baru dibatasi; hubungi owner untuk mengaktifkan kembali akses.</p>@if(auth()->user()->account_status_reason)<p>Alasan: {{ auth()->user()->account_status_reason }}</p>@endif</aside>
+    <aside class="notice readonly-notice" role="status"><strong>Status akun: {{ \App\Support\StoreLabels::accountStatus(auth()->user()->account_status) }} Â· Hanya lihat</strong><p>Kamu tetap bisa melihat data yang tersedia untuk akunmu. Perubahan data dan transaksi baru dibatasi; hubungi owner untuk mengaktifkan kembali akses.</p>@if(auth()->user()->account_status_reason)<p>Alasan: {{ auth()->user()->account_status_reason }}</p>@endif</aside>
     @endif
     @if (session('status') && !session('stock_feedback_target'))<p class="notice" role="status">{{ session('status') }}</p>@endif
     @if ($errors->any() && !session('stock_feedback_target'))

@@ -398,18 +398,27 @@ class StaffController extends Controller
     {
         Store::owner();
         $data = $request->validate([
-            'topup_fee_type' => 'required|in:fixed,percent', 'topup_fee_value' => 'required|integer|min:0|max:100000',
-            'checkout_fee_type' => 'required|in:fixed,percent', 'checkout_fee_value' => 'required|integer|min:0|max:100000',
+            'channels' => ['required', 'array:'.implode(',', array_keys(config('doku.channels')))],
+            'channels.*' => 'array:enabled,checkout_type,checkout_value,topup_type,topup_value',
+            'channels.*.enabled' => 'sometimes|boolean',
+            'channels.*.checkout_type' => 'required|in:fixed,percent',
+            'channels.*.topup_type' => 'required|in:fixed,percent',
+            'channels.*.checkout_value' => 'required|numeric|min:0|max:100000|decimal:0,2',
+            'channels.*.topup_value' => 'required|numeric|min:0|max:100000|decimal:0,2',
             'withdraw_fee' => 'required|integer|min:0|max:100000',
-            'fee_channels' => 'nullable|array',
-            'fee_channels.*' => [Rule::in(array_diff(array_keys(config('doku.channels')), ['QRIS', 'CREDIT_CARD']))],
             'transfer_instructions' => 'required|string|max:2000',
         ]);
-        foreach (['topup', 'checkout'] as $flow) {
-            Store::check($data[$flow.'_fee_type'] !== 'percent' || $data[$flow.'_fee_value'] <= 100,
-                'Persentase maksimal 100%.');
+        foreach (array_keys(config('doku.channels')) as $channel) {
+            Store::check(isset($data['channels'][$channel]), 'Pengaturan metode belum lengkap. Muat ulang halaman.');
+            $data['channels'][$channel]['enabled'] = (bool) ($data['channels'][$channel]['enabled'] ?? false);
+            foreach (['topup', 'checkout'] as $flow) {
+                $row = $data['channels'][$channel];
+                Store::check($row[$flow.'_type'] !== 'percent' || $row[$flow.'_value'] <= 100, 'Persentase maksimal 100%.');
+                Store::check($row[$flow.'_type'] !== 'fixed' || floor($row[$flow.'_value']) == $row[$flow.'_value'], 'Nominal rupiah harus bilangan bulat.');
+            }
         }
-        $data['fee_channels'] = json_encode($data['fee_channels'] ?? []);
+        $data['payment_channels'] = json_encode($data['channels'], JSON_THROW_ON_ERROR);
+        unset($data['channels']);
         DB::transaction(function () use ($data) {
             foreach ($data as $key => $value) {
                 DB::table('store_settings')->updateOrInsert(['key' => $key], ['value' => (string) $value]);

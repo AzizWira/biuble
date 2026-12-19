@@ -4,10 +4,9 @@
 <section class="panel stack notification-intro">
     <div class="toolbar notification-heading"><div><h1>Notifikasi</h1><p>Pembaruan untuk akun Biuble kamu.</p></div><span class="notification-art" aria-hidden="true">♡</span></div>
     <p>Menandai dibaca hanya menghapus tanda kabar baru. Pesanan atau pengajuan yang masih perlu ditangani tetap ada di menu tugas.</p>
-    <div class="toolbar">
-        <button type="button" class="button" data-pwa-install>Pasang aplikasi Biuble</button>
-        <button type="button" class="button secondary" data-push-enable>Aktifkan notifikasi perangkat</button>
-        <button type="button" class="button secondary" data-push-disable hidden>Nonaktifkan di perangkat ini</button>
+    <div class="notification-controls">
+        <button type="button" class="button" data-pwa-install>@include('partials.install-icon') Pasang Aplikasi</button>
+        <label class="push-switch"><span>Notifikasi</span><input type="checkbox" role="switch" data-push-switch aria-label="Notifikasi perangkat" disabled><span class="switch-track" aria-hidden="true"></span></label>
     </div>
     <p data-push-status role="status" aria-live="polite">Notifikasi perangkat bersifat opsional. Riwayat di bawah tetap tersedia.</p>
     <details><summary>Atur kabar yang masuk ke perangkat</summary>

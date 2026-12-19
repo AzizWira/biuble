@@ -1,34 +1,62 @@
 (() => {
     'use strict';
-    const script = document.currentScript;
-    const config = script.dataset;
+    const config = document.currentScript.dataset;
     const status = document.querySelector('[data-push-status]');
-    const enable = document.querySelector('[data-push-enable]');
-    const disable = document.querySelector('[data-push-disable]');
-    const install = document.querySelector('[data-pwa-install]');
+    const toggle = document.querySelector('[data-push-switch]');
+    const installButtons = [...document.querySelectorAll('[data-pwa-install]')];
+    const offer = document.querySelector('[data-install-offer]');
     const help = document.querySelector('[data-pwa-help]');
     const readonly = document.body.dataset.accountReadonly === 'true';
     const tell = message => { if (status) status.textContent = message; };
-    const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const read = (key, storage = localStorage) => { try { return storage.getItem(key); } catch { return null; } };
+    const save = (key, value, storage = localStorage) => { try { value === null ? storage.removeItem(key) : storage.setItem(key, value); } catch {} };
+    const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     let deferredInstall;
+    const installed = () => standalone() || read('biuble-installed') === '1';
+    const refreshInstall = () => {
+        const hide = installed();
+        installButtons.forEach(button => button.hidden = hide);
+        if (offer) offer.hidden = hide || read('biuble-install-dismissed', sessionStorage) === '1' || !window.isSecureContext;
+    };
     window.addEventListener('beforeinstallprompt', event => {
-        event.preventDefault(); deferredInstall = event;
-        if (install && !installed()) install.hidden = false;
+        event.preventDefault();
+        deferredInstall = event;
+        save('biuble-installed', null);
+        refreshInstall();
     });
-    if (install) install.hidden = installed();
-    window.addEventListener('appinstalled', () => { if (install) install.hidden = true; deferredInstall = null; });
-    install?.addEventListener('click', async () => {
+    if (standalone()) save('biuble-installed', '1');
+    refreshInstall();
+    window.addEventListener('appinstalled', () => {
+        save('biuble-installed', '1');
+        deferredInstall = null;
+        refreshInstall();
+    });
+    const dismissOffer = () => { save('biuble-install-dismissed', '1', sessionStorage); if (offer) offer.hidden = true; };
+    document.querySelector('[data-install-later]')?.addEventListener('click', dismissOffer);
+    installButtons.forEach(button => button.addEventListener('click', async () => {
+        dismissOffer();
         if (deferredInstall) {
-            await deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null;
+            const prompt = deferredInstall;
+            deferredInstall = null;
+            await prompt.prompt();
+            if ((await prompt.userChoice).outcome === 'accepted') { save('biuble-installed', '1'); refreshInstall(); }
         } else help?.showModal();
-    });
+    }));
     document.querySelector('[data-pwa-close]')?.addEventListener('click', () => help.close());
+    const menuButton = document.querySelector('[data-header-menu-toggle]');
+    const menu = document.querySelector('#header-menu');
+    const setMenu = open => { menuButton?.setAttribute('aria-expanded', String(open)); menu?.classList.toggle('is-open', open); };
+    menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', event => {
+        if (!menu?.contains(event.target) && !menuButton?.contains(event.target)) setMenu(false);
+    });
+    menu?.addEventListener('click', event => { if (event.target.closest('a,button')) setMenu(false); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && menu?.classList.contains('is-open')) { setMenu(false); menuButton.focus(); } });
     if (!window.isSecureContext || !('serviceWorker' in navigator)) {
-        tell('Pemasangan dan push memerlukan HTTPS atau localhost. Riwayat notifikasi tetap bisa dibaca.');
-        if (enable) enable.disabled = true;
+        tell('Pemasangan dan push memerlukan HTTPS atau localhost.');
         return;
     }
-    const ready = navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).then(async registration => {
+    const ready = navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'}).then(registration => {
         const showUpdate = () => { document.querySelector('[data-pwa-update]').hidden = false; };
         if (registration.waiting) showUpdate();
         registration.addEventListener('updatefound', () => {
@@ -53,64 +81,63 @@
         return Uint8Array.from(raw, c => c.charCodeAt(0));
     };
     const supported = 'PushManager' in window && 'Notification' in window;
-    if (readonly) {
-        tell('Akun ini hanya bisa membaca riwayat notifikasi.');
-        if (enable) enable.disabled = true;
-    } else if (!supported) {
-        tell('Push belum tersedia di browser ini. Untuk iPhone, pasang melalui Safari ke Layar Utama lalu buka dari ikon Biuble.');
-        if (enable) enable.disabled = true;
-    } else if (!config.publicKey) {
-        tell('Notifikasi perangkat belum dikonfigurasi. Riwayat notifikasi tetap aktif.');
-        if (enable) enable.disabled = true;
+    const preferenceKey = 'biuble-push-opt-in:' + config.user;
+    const canEnable = Boolean(config.user && config.publicKey && supported && !readonly);
+    function showActive(active) {
+        if (toggle) toggle.checked = active;
+        tell(active ? 'Notifikasi perangkat aktif.' : 'Notifikasi perangkat nonaktif. Riwayat kabar tetap tersedia.');
     }
-    function showActive() {
-        if (enable) enable.hidden = true;
-        if (disable) disable.hidden = false;
-        tell('Notifikasi perangkat aktif. Kamu tetap bisa menerima kabar saat Biuble ditutup, sesuai dukungan perangkat.');
+    async function bind(registration, subscription) {
+        const expected = base64(config.publicKey);
+        if (subscription?.options.applicationServerKey && new Uint8Array(subscription.options.applicationServerKey).toString() !== expected.toString()) {
+            await api(config.unsubscribe, 'DELETE', {endpoint: subscription.endpoint});
+            await subscription.unsubscribe();
+            subscription = null;
+        }
+        subscription ??= await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: expected});
+        await api(config.subscribe, 'POST', subscription.toJSON());
+        save(preferenceKey, '1');
+        showActive(true);
     }
     const initialization = ready.then(async registration => {
-        if (!supported) return;
-        if (config.clearPush) {
-            await (await registration.pushManager.getSubscription())?.unsubscribe();
-            registration.active?.postMessage('CLEAR_NOTIFICATIONS');
-        } else if (enable && config.pushBound && config.publicKey && !readonly && Notification.permission === 'granted'
-            && await registration.pushManager.getSubscription()) {
-            showActive();
-        } else if (Notification.permission === 'denied') {
-            tell('Izin notifikasi diblokir. Ubah izin situs di pengaturan browser jika ingin mengaktifkannya.');
+        if (config.clearPush) registration.active?.postMessage('CLEAR_NOTIFICATIONS');
+        if (!canEnable) {
+            if (readonly) tell('Akun ini hanya bisa membaca riwayat notifikasi.');
+            else if (!supported) tell('Push belum tersedia di browser ini. Untuk iPhone, pasang dari Safari ke Layar Utama.');
+            else if (!config.publicKey) tell('Notifikasi perangkat belum dikonfigurasi.');
+            return;
         }
-    }).catch(() => tell('Koneksi notifikasi belum siap. Coba lagi saat koneksi tersedia.'));
-    enable?.addEventListener('click', async () => {
-        if (!supported || !config.publicKey || readonly) return;
-        // Request permission directly from this user gesture (required on Safari).
-        const permissionPromise = Notification.requestPermission();
-        enable.disabled = true;
-        try {
-            if (await permissionPromise !== 'granted') { tell('Izin belum diberikan. Kamu tetap dapat membaca kabar di halaman ini.'); return; }
-            await initialization;
-            const registration = await ready;
-            let subscription = await registration.pushManager.getSubscription();
-            const expectedKey = base64(config.publicKey);
-            const currentKey = subscription?.options.applicationServerKey;
-            if (currentKey && new Uint8Array(currentKey).toString() !== expectedKey.toString()) {
-                await api(config.unsubscribe, 'DELETE', {endpoint: subscription.endpoint});
-                await subscription.unsubscribe();
-                subscription = null;
-            }
-            subscription ??= await registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: expectedKey});
-            await api(config.subscribe, 'POST', subscription.toJSON());
-            showActive();
-        } catch (error) { tell(error.message || 'Gagal mengaktifkan notifikasi. Coba lagi.'); }
-        finally { enable.disabled = false; }
+        if (Notification.permission === 'denied') {
+            tell('Izin notifikasi diblokir. Ubah izin situs di pengaturan browser.');
+            return;
+        }
+        const subscription = await registration.pushManager.getSubscription();
+        const optedIn = config.pushBound || read(preferenceKey) === '1';
+        if (optedIn && Notification.permission === 'granted' && subscription) {
+            if (!config.pushBound || toggle) await bind(registration, subscription);
+            else { save(preferenceKey, '1'); showActive(true); }
+        } else showActive(false);
+        if (toggle) toggle.disabled = false;
+    }).catch(() => {
+        tell('Koneksi notifikasi belum siap. Coba lagi saat koneksi tersedia.');
+        if (toggle && canEnable) toggle.disabled = false;
     });
-    disable?.addEventListener('click', async () => {
-        disable.disabled = true;
+    toggle?.addEventListener('change', async () => {
+        const desired = toggle.checked;
+        toggle.disabled = true;
         try {
-            const subscription = await (await ready).pushManager.getSubscription();
-            if (subscription) { await api(config.unsubscribe, 'DELETE', {endpoint: subscription.endpoint}); await subscription.unsubscribe(); }
-            disable.hidden = true; if (enable) enable.hidden = false;
-            tell('Notifikasi perangkat ini nonaktif. Riwayat kabar tetap tersedia.');
-        } catch (error) { tell(error.message); }
-        finally { disable.disabled = false; }
+            if (desired) {
+                if (await Notification.requestPermission() !== 'granted') { showActive(false); tell('Izin notifikasi belum diberikan.'); return; }
+                await initialization;
+                const registration = await ready;
+                await bind(registration, await registration.pushManager.getSubscription());
+            } else {
+                const subscription = await (await ready).pushManager.getSubscription();
+                if (subscription) await api(config.unsubscribe, 'DELETE', {endpoint: subscription.endpoint});
+                save(preferenceKey, null);
+                showActive(false);
+            }
+        } catch (error) { toggle.checked = !desired; tell(error.message || 'Pengaturan belum tersimpan.'); }
+        finally { toggle.disabled = false; }
     });
 })();

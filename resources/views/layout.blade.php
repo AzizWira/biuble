@@ -20,20 +20,26 @@
     @if (!request()->routeIs('login', 'otp.*'))
     <header class="top">
         <a href="{{ route('catalog') }}"><img class="logo" src="{{ asset('design/assets/biuble-logo-transparent.png') }}" alt="Biuble"></a>
-        <div class="toolbar">
+        <div class="toolbar header-controls">
+            <button class="button secondary header-icon" type="button" data-pwa-install aria-label="Pasang aplikasi Biuble" title="Pasang aplikasi Biuble">@include('partials.install-icon')</button>
+            <button class="button secondary header-menu-toggle header-icon" type="button" data-header-menu-toggle aria-controls="header-menu" aria-expanded="false" aria-label="Buka menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <div class="header-menu toolbar" id="header-menu">
             @auth
                 <a class="button secondary notification-nav" href="{{ route('notifications') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> Notifikasi <span class="nav-badge" data-badge="notifications" @if(empty($navBadges['notifications'])) hidden @endif>{{ ($navBadges['notifications'] ?? 0) > 99 ? '99+' : ($navBadges['notifications'] ?? 0) }}</span></a>
                 @if (in_array(auth()->user()->role, ['owner', 'admin']))
-                    <a class="button secondary" href="{{ route('staff') }}">Kelola toko</a>
+                    <a class="button secondary" href="{{ route('staff') }}"><svg class="icon header-mobile-icon" aria-hidden="true"><use href="{{ asset('design/assets/ikon.svg') }}#pesanan"></use></svg>Kelola toko</a>
                 @endif
                 @if(auth()->user()->role === 'reseller')
-                <button class="button secondary information-open" type="button" data-information-open>Pusat informasi <span class="nav-badge" data-badge="informasi" @if(empty($navBadges['informasi'])) hidden @endif>{{ min(99, $navBadges['informasi'] ?? 0) }}{{ ($navBadges['informasi'] ?? 0) > 99 ? '+' : '' }}</span></button>
+                <button class="button secondary information-open" type="button" data-information-open><svg class="icon header-mobile-icon" aria-hidden="true"><use href="{{ asset('design/assets/ikon.svg') }}#bantuan"></use></svg>Pusat informasi <span class="nav-badge" data-badge="informasi" @if(empty($navBadges['informasi'])) hidden @endif>{{ min(99, $navBadges['informasi'] ?? 0) }}{{ ($navBadges['informasi'] ?? 0) > 99 ? '+' : '' }}</span></button>
                 @endif
-                <a class="button secondary" href="{{ route('account') }}">Akun</a>
+                @php
+                    $profileColors = ['#f7c9b9','#d9f0e6','#eee4fb','#ffedb7','#def3f3','#fbe4ef','#eaf4ff'];
+                @endphp
+                <a class="button secondary header-profile" style="--profile-color:{{ $profileColors[crc32((string) auth()->id()) % count($profileColors)] }}" href="{{ route('account') }}" aria-label="Akun" title="Akun"><svg class="icon" aria-hidden="true"><use href="{{ asset('design/assets/ikon.svg') }}#akun"></use></svg><span>Akun</span></a>
             @else
-                <button class="button secondary" type="button" data-pwa-install>Pasang Biuble</button>
-                <a class="button secondary" href="{{ route('login') }}">Masuk</a>
+                <a class="button secondary" href="{{ route('login') }}"><svg class="icon header-mobile-icon" aria-hidden="true"><use href="{{ asset('design/assets/ikon.svg') }}#akun"></use></svg>Masuk</a>
             @endauth
+            </div>
         </div>
     </header>
     @endif

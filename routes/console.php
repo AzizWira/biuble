@@ -77,3 +77,23 @@ Artisan::command('biuble:reconcile', function () {
 
 Schedule::command('biuble:reconcile')->everyMinute()->withoutOverlapping();
 
+Artisan::command('biuble:notifications', function () {
+    app(\App\Services\NotificationReminders::class)->run();
+    app(\App\Services\PushSender::class)->drain();
+    $this->info('Pengingat dan antrean notifikasi diproses.');
+})->purpose('Kirim pengumuman, pengingat, dan push yang menunggu.');
+Schedule::command('biuble:notifications')->everyMinute()->withoutOverlapping();
+
+Artisan::command('biuble:push-keys', function () {
+    if (! app()->environment('local')) { $this->error('Perintah ini hanya untuk lingkungan lokal.'); return 1; }
+    if (config('webpush.private_key')) { $this->info('Kunci push sudah tersedia; tidak diganti.'); return; }
+    $keys = \Minishlink\WebPush\VAPID::createVapidKeys();
+    $path = base_path('.env');
+    $env = file_get_contents($path);
+    foreach (['WEBPUSH_PUBLIC_KEY' => $keys['publicKey'], 'WEBPUSH_PRIVATE_KEY' => $keys['privateKey']] as $name => $value) {
+        $env = preg_match('/^'.$name.'=/m', $env) ? preg_replace('/^'.$name.'=.*$/m', $name.'='.$value, $env) : $env."\n".$name.'='.$value."\n";
+    }
+    file_put_contents($path, $env, LOCK_EX);
+    $this->info('Kunci push lokal disimpan ke .env. Jalankan config:clear jika konfigurasi di-cache.');
+})->purpose('Buat kunci VAPID lokal tanpa menampilkan kunci rahasia.');
+

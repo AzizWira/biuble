@@ -24,7 +24,7 @@ class SupportController extends Controller
     public function index(Request $request, string $kind)
     {
         $staff = $this->isStaff($request);
-        $unreadCaseIds = DB::table('store_notifications')->where('user_id', $request->user()->id)
+        $unreadCaseIds = \App\Services\NotificationCenter::inbox($request->user())
             ->whereNotNull('support_case_id')->whereNull('read_at')->distinct()->pluck('support_case_id')->all();
         $cases = SupportCase::with(['order', 'user'])->where('kind', $kind)
             ->when(! $staff, fn ($query) => $query->where('user_id', $request->user()->id))
@@ -99,7 +99,7 @@ class SupportController extends Controller
     {
         $this->authorizeCase($request, $case);
         if ($request->user()->role === 'reseller' && $case->user_id === $request->user()->id) {
-            DB::table('store_notifications')->where('user_id', $request->user()->id)->where('support_case_id', $case->id)
+            \App\Services\NotificationCenter::inbox($request->user())->where('support_case_id', $case->id)
                 ->whereNull('read_at')->update(['read_at' => now()]);
         }
         $case->load(['user', 'order', 'orderItem.loginProof.files']);
@@ -154,7 +154,7 @@ class SupportController extends Controller
             $case->update(['status' => $data['status']]);
             $case->messages()->create(['user_id' => $request->user()->id, 'body' => $data['body']]);
             Store::audit('support_review', (string) $case->id);
-            Store::notify($case->user_id, 'Status pengajuan #'.$case->id.' diperbarui.', $case->order_id, $case->id);
+            Store::notify($case->user_id, 'Pengajuan #'.$case->id.': '.\App\Support\StoreLabels::supportStatus($data['status']).'.', $case->order_id, $case->id);
         }, 3);
 
         return back()->with('status', 'Status pengajuan diperbarui.');
@@ -205,7 +205,7 @@ class SupportController extends Controller
             Store::check($proof->files()->exists(), 'Tidak ada gambar bukti login untuk diperiksa.');
             $proof->update($data + ['review_note' => null]);
             Store::notify($item->order->user_id, $data['status'] === 'accepted'
-                ? 'Bukti login diterima.' : 'Bukti login perlu diperbaiki. Buka detail pesanan untuk melihat catatan staf.', $item->order_id);
+                ? 'Bukti login diterima.' : 'Bukti login perlu diperbaiki. Buka detail pesanan untuk melihat catatan staf.', $item->order_id, category: 'support');
             Store::audit('login_proof_review', (string) $item->id);
         }, 3);
 
@@ -250,7 +250,7 @@ class SupportController extends Controller
                 $locked = SupportFile::whereKey($file->id)->lockForUpdate()->firstOrFail();
                 if ($proof && (int) $proof->files()->max('id') === $locked->id) {
                     $proof->update(['status' => 'correction', 'review_note' => 'Bukti terakhir dihapus oleh staf. Unggah bukti pengganti.']);
-                    Store::notify($item->order->user_id, 'Bukti login dihapus oleh staf dan perlu diunggah ulang.', $item->order_id);
+                    Store::notify($item->order->user_id, 'Bukti login dihapus oleh staf dan perlu diunggah ulang.', $item->order_id, category: 'support');
                 }
                 Store::audit('support_file_deleted', (string) $locked->id);
                 if ($disk->exists($locked->path)) {

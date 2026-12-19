@@ -3,20 +3,26 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#def3f3">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa/icon-192.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>@yield('title') · Biuble</title>
     <link rel="icon" href="{{ asset('design/assets/ikon-tab.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('design/biuble.css') }}">
     <link rel="stylesheet" href="{{ asset('design/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('store.css').'?v='.filemtime(public_path('store.css')) }}">
+    <link rel="stylesheet" href="{{ asset('pwa.css').'?v='.filemtime(public_path('pwa.css')) }}">
 </head>
 <body class="@yield('body')" @if(auth()->check() && auth()->user()->isReadOnly()) data-account-readonly="true" @endif>
-<main class="store" data-badges-url="{{ auth()->check() ? route('updates') : '' }}" @if(auth()->check() && request()->routeIs('wallet', 'orders', 'orders.show', 'staff')) data-updates-url="{{ route('updates') }}" data-updates-version="{{ \App\Services\Store::updates(auth()->id()) }}" data-payment-sync="{{ route('payments.sync') }}" @endif>
+<main class="store" data-badges-url="{{ auth()->check() ? route('updates') : '' }}" @if(auth()->check() && request()->routeIs('wallet', 'orders', 'orders.show', 'staff', 'notifications')) data-updates-url="{{ route('updates') }}" data-updates-version="{{ \App\Services\Store::updates(auth()->id()) }}" @unless(request()->routeIs('notifications')) data-payment-sync="{{ route('payments.sync') }}" @endunless @endif>
     <p class="notice" id="updates-notice" role="status" hidden>Ada perubahan status. <a href="{{ url()->full() }}">Muat ulang untuk melihatnya.</a></p>
     @if (!request()->routeIs('login', 'otp.*'))
     <header class="top">
         <a href="{{ route('catalog') }}"><img class="logo" src="{{ asset('design/assets/biuble-logo-transparent.png') }}" alt="Biuble"></a>
         <div class="toolbar">
             @auth
+                <a class="button secondary notification-nav" href="{{ route('notifications') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> Notifikasi <span class="nav-badge" data-badge="notifications" @if(empty($navBadges['notifications'])) hidden @endif>{{ ($navBadges['notifications'] ?? 0) > 99 ? '99+' : ($navBadges['notifications'] ?? 0) }}</span></a>
                 @if (in_array(auth()->user()->role, ['owner', 'admin']))
                     <a class="button secondary" href="{{ route('staff') }}">Kelola toko</a>
                 @endif
@@ -25,6 +31,7 @@
                 @endif
                 <a class="button secondary" href="{{ route('account') }}">Akun</a>
             @else
+                <button class="button secondary" type="button" data-pwa-install>Pasang Biuble</button>
                 <a class="button secondary" href="{{ route('login') }}">Masuk</a>
             @endauth
         </div>
@@ -70,6 +77,7 @@
     </form>
 </dialog>
 <script src="{{ asset('shop.js').'?v='.filemtime(public_path('shop.js')) }}" defer></script>
+@include('partials.pwa')
 </body></html>
 
 

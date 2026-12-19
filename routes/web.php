@@ -29,6 +29,11 @@ Route::post('/doku/notification', function (Request $request, Doku $doku) {
 })->name('doku.notification');
 
 Route::middleware(['auth', 'account-write', 'role-access', 'throttle:store-web'])->group(function () {
+    Route::get('/notifikasi', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifikasi/dibaca', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/notifikasi/preferensi', [\App\Http\Controllers\NotificationController::class, 'preferences'])->name('notifications.preferences');
+    Route::post('/notifikasi/perangkat', [\App\Http\Controllers\NotificationController::class, 'subscribe'])->middleware('throttle:10,1')->name('notifications.subscribe');
+    Route::delete('/notifikasi/perangkat', [\App\Http\Controllers\NotificationController::class, 'unsubscribe'])->name('notifications.unsubscribe');
     Route::post('/status-pembayaran', function (Request $request) {
         app(\App\Services\PaymentSync::class)->forUser($request->user());
         return response()->json(['ok' => true])->header('Cache-Control', 'no-store');

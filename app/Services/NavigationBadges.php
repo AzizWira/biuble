@@ -30,12 +30,13 @@ class NavigationBadges
     public static function for(User $user): array
     {
         $counts = ['informasi' => Announcement::live()->unreadFor($user->id)->count()];
+        $counts['notifications'] = NotificationCenter::inbox($user)->whereNull('read_at')->count();
         if ($user->role === 'reseller') {
             $counts['cart'] = collect(session('cart', []))->sum('quantity');
-            $counts['orders'] = DB::table('store_notifications')->where('user_id', $user->id)
+            $counts['orders'] = NotificationCenter::inbox($user)
                 ->whereNotNull('order_id')->whereNull('support_case_id')->whereNull('read_at')->distinct()->count('order_id');
             foreach (['garansi', 'masalah'] as $kind) {
-                $counts[$kind] = DB::table('store_notifications')->where('user_id', $user->id)->whereNull('read_at')
+                $counts[$kind] = NotificationCenter::inbox($user)->whereNull('read_at')
                     ->whereIn('support_case_id', SupportCase::where('user_id', $user->id)->where('kind', $kind)->select('id'))
                     ->distinct()->count('support_case_id');
             }

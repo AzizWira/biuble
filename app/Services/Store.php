@@ -89,13 +89,17 @@ class Store
         DB::table('store_audits')->insert([
             'actor_id' => Auth::id(), 'action' => $action, 'subject' => $subject, 'created_at' => now(),
         ]);
+        if (in_array($action, ['category_create', 'product_save', 'variant_save', 'stock_create', 'stock_checked', 'catalog_removed', 'promotion_save', 'promotion_remove', 'settings_save', 'admin_create', 'account_removed', 'account_role_changed', 'account_status_changed'], true)) {
+            NotificationCenter::staff(\App\Support\StoreLabels::activity($action).'.',
+                str_starts_with($action, 'promotion') ? 'information' : (in_array($action, ['category_create', 'product_save', 'variant_save', 'stock_create', 'stock_checked', 'catalog_removed']) ? 'stock' : 'account'),
+                '/toko?bagian=aktivitas', ['owner']);
+        }
     }
 
-    public static function notify(int $user, string $message, ?int $order = null, ?int $case = null): void
+    public static function notify(int $user, string $message, ?int $order = null, ?int $case = null, ?string $category = null): void
     {
-        DB::table('store_notifications')->insert([
-            'user_id' => $user, 'message' => $message, 'order_id' => $order, 'support_case_id' => $case, 'created_at' => now(),
-        ]);
+        NotificationCenter::send($user, $message, $category ?? ($case ? 'support' : ($order ? 'orders' : 'account')),
+            $case ? '/bantuan/tiket/'.$case : ($order ? '/pesanan/'.$order : '/akun'), $order, $case);
     }
 
     public static function updates(int $user): string

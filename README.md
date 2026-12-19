@@ -14,6 +14,15 @@ Satu aplikasi Laravel 13 + Blade + CSS + JavaScript ringan. Cakupan bisnis terse
 6. Konfigurasikan SMTP dan alamat pengirim untuk OTP, lalu jalankan php artisan serve.
 7. Jalankan php artisan schedule:work di pengembangan, atau jadwalkan php artisan schedule:run setiap menit di produksi.
 
+## PWA dan push lokal di Windows
+
+1. Untuk database lokal yang sudah ada, jalankan `php artisan migrate`.
+2. Buat kunci sekali dengan `./bin/local.ps1 biuble:push-keys`. Kunci disimpan di `.env`.
+3. Jalankan `./bin/local.ps1 serve --host=127.0.0.1 --port=8000` dan `./bin/local.ps1 schedule:work` di terminal lain. Skrip menyiapkan konfigurasi OpenSSL bawaan PHP bila diperlukan.
+4. Buka `http://127.0.0.1:8000` di browser, masuk seperti biasa, lalu pilih **Notifikasi → Pasang aplikasi Biuble** dan **Aktifkan notifikasi perangkat**. Pengumuman aktif dan pengingat diproses tiap menit. Untuk menguji dari HP, gunakan alamat HTTPS yang bisa diakses HP. Pada iPhone, tambahkan Biuble ke Layar Utama melalui Safari dan buka dari ikon Biuble.
+
+`./bin/local.ps1 biuble:notifications` memproses antrean dan pengingat sekali tanpa menjalankan rekonsiliasi pembayaran.
+
 ## Halaman dan alur
 
 - / katalog publik, /produk/SLUG daftar paket.

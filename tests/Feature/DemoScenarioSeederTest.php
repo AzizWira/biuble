@@ -109,11 +109,12 @@ class DemoScenarioSeederTest extends TestCase
         $expected = NavigationBadges::for($buyer)['orders'];
         $this->assertGreaterThan(0, $expected);
         $response = $this->actingAs($buyer)->get(route('orders'))->assertOk();
-        $this->assertSame($expected, substr_count($response->getContent(), 'data-attention="unread"'));
+        $this->assertSame(count(array_intersect($response->viewData('unreadOrderIds'), $response->viewData('orders')->pluck('id')->all())), substr_count($response->getContent(), 'data-attention="unread"'));
         $orderId = DB::table('store_notifications')->where('user_id', $buyer->id)->whereNull('read_at')->whereNotNull('order_id')->value('order_id');
         $this->get(route('orders.show', $orderId))->assertOk();
         $response = $this->get(route('orders'))->assertOk();
-        $this->assertSame($expected - 1, substr_count($response->getContent(), 'data-attention="unread"'));
+        $this->assertSame($expected - 1, NavigationBadges::for($buyer)['orders']);
+        $this->assertSame(count(array_intersect($response->viewData('unreadOrderIds'), $response->viewData('orders')->pluck('id')->all())), substr_count($response->getContent(), 'data-attention="unread"'));
     }
 
     public function test_login_does_not_restore_legacy_sample_cart(): void

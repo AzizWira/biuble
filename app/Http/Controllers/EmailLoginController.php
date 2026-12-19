@@ -86,11 +86,14 @@ class EmailLoginController extends Controller
 
     public function logout(Request $request)
     {
+        \Illuminate\Support\Facades\DB::table('push_subscriptions')->where('user_id', $request->user()->id)
+            ->where(fn ($q) => $q->where('session_hash', hash('sha256', $request->session()->getId()))
+                ->orWhere('endpoint_hash', $request->session()->get('push_endpoint_hash', '')))->delete();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('catalog');
+        return redirect()->route('catalog')->with('clear_device_notifications', true);
     }
 }
 

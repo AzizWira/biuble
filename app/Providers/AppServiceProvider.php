@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        foreach ([\App\Models\Order::class, \App\Models\OrderItem::class, \App\Models\Topup::class,
+            \App\Models\Withdrawal::class, \App\Models\SupportMessage::class, \App\Models\SupportCase::class,
+            \App\Models\LoginProof::class, \App\Models\User::class, \App\Models\AccountRemovalRequest::class] as $model) {
+            $model::observe(\App\Observers\StoreNotificationObserver::class);
+        }
         \Illuminate\Support\Facades\View::composer(['layout', 'staff', 'support.links'], function ($view) {
             $user = auth()->user();
             $view->with('navBadges', $user ? \App\Services\NavigationBadges::for($user) : []);

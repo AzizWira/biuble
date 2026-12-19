@@ -1,0 +1,28 @@
+.notification-nav { position: relative; gap: 8px; }
+.notification-intro { background: linear-gradient(120deg,#edf9f5,#fff3e5); }
+.notification-intro .notification-heading { justify-content: space-between; }
+.notification-intro h1 { margin: 0; }
+.notification-art { font-size: 64px; color: #a25e77; background: #fbe5ec; border-radius: 50% 45% 50% 35%; padding: 0 22px; }
+.notification-card { --notice-tint:#eaf4ff; display:flex; gap:16px; padding:22px; border:1px solid #bed4db; border-radius:22px; background:#fffefa; }
+.notification-card[data-category="wallet"] { --notice-tint:#fff2ca; }
+.notification-card[data-category="support"] { --notice-tint:#fde5dc; }
+.notification-card[data-category="account"] { --notice-tint:#eee4fb; }
+.notification-card[data-category="stock"] { --notice-tint:#dff3e8; }
+.notification-card[data-category="information"] { --notice-tint:#fbe4ef; }
+.notification-card.is-unread { background:var(--notice-tint); border-left:5px solid #547d87; }
+.notification-card.is-read .notification-dot { background:#edf4f0; color:#507867; }
+.notification-dot { flex:0 0 30px; height:30px; border-radius:50%; background:#fff; display:grid; place-items:center; font-weight:800; color:#a74766; }
+.notification-copy { min-width:0; flex:1; gap:12px; overflow-wrap:anywhere; }
+.notification-copy .toolbar { justify-content:flex-start; gap:12px; }
+.notification-copy form { margin:0; }
+.notification-empty { padding:35px 15px; text-align:center; }
+.notification-empty>span { font-size:50px; color:#ad6e88; }
+.pwa-update { position:fixed; bottom:110px; left:50%; transform:translateX(-50%); border:2px solid #bfd4da; border-radius:20px; background:#fff8ec; padding:12px 20px; z-index:100; box-shadow:0 5px #dbecee; width:max-content; max-width:90vw; }
+.pwa-update[hidden] { display:none; }
+@media(max-width:600px) {
+    .notification-card { padding:16px 12px; gap:10px; }
+    .notification-copy .button { padding:10px 12px; font-size:14px; }
+    .notification-intro .toolbar { flex-wrap:wrap; }
+    .notification-art { display:none; }
+    .notification-nav { font-size:14px; }
+}
